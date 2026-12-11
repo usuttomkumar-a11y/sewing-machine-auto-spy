@@ -1,0 +1,14 @@
+{
+  "name": "sewing-machine-auto-spy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Global garment machinery intelligence, timing, diagnostics and repair platform (Cloudflare Workers + D1 + R2)",
+  "scripts": {
+    "test": "node --test tests/",
+    "dbcheck": "python3 tools/db_check.py",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "migrate": "wrangler d1 migrations apply DB --remote"
+  }
+}

@@ -1,0 +1,40 @@
+name = "sewing-machine-auto-spy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# ---------------------------------------------------------------------------
+# NOTE: the account/database IDs below are placeholders. They must be replaced
+# with the real IDs from the existing Cloudflare account. Deployment is BLOCKED
+# until a valid API token is supplied (see STATE.md -> Blockers).
+# ---------------------------------------------------------------------------
+
+[observability]
+enabled = true
+
+[vars]
+ENVIRONMENT = "production"
+SITE_NAME = "Sewing Machine Auto Spy"
+PUBLICATION_POLICY = "evidence-required"   # nothing is published as VERIFIED without a source
+DISCOVERY_CRON_CRON = "0 3 * * *"
+
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "sewing-machine-auto-spy"
+# database_id = "<REPLACE_WITH_EXISTING_D1_ID>"
+# migrations_dir = "migrations"
+
+# [[r2_buckets]]
+# binding = "DOCS"
+# bucket_name = "smas-documents"
+
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<REPLACE_WITH_EXISTING_KV_ID>"
+
+[triggers]
+crons = ["0 3 * * *"]   # daily source monitoring (see src/index.js -> scheduled)
+
+# --- secrets (set with `wrangler secret put`, never committed) ---
+# ADMIN_BOOTSTRAP_TOKEN   one-time admin bootstrap secret
+# SESSION_PEPPER          pepper for session token hashing

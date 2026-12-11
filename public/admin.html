@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sewing Machine Auto Spy — Admin Control Center</title>
+<style>
+  :root{--bg:#0b0f14;--panel:#121821;--line:#22303f;--txt:#e6edf5;--dim:#8ba0b5;--acc:#ffb02e;--ok:#3ddc97;--warn:#ffcc55;--bad:#ff5d5d}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  a{color:var(--acc)}
+  header{display:flex;gap:16px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+  .logo{font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+  .logo span{color:var(--acc)}
+  nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  nav button{background:transparent;border:1px solid transparent;color:var(--dim);padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+  nav button.on{background:#1b2531;border-color:var(--line);color:var(--txt)}
+  main{padding:20px;max-width:1180px;margin:0 auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 12px;letter-spacing:.02em}
+  .sub{color:var(--dim);font-size:13px;margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .stat{background:#0f151d;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat b{display:block;font-size:26px;line-height:1.1}
+  .stat small{color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+  input,select,textarea,button{font:inherit}
+  input,select,textarea{width:100%;background:#0f151d;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px 11px}
+  label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:10px 0 5px}
+  .btn{background:var(--acc);color:#141a22;border:0;border-radius:9px;padding:10px 16px;font-weight:700;cursor:pointer}
+  .btn.ghost{background:#1b2531;color:var(--txt);border:1px solid var(--line)}
+  .btn.sm{padding:6px 10px;font-size:12px;font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.05em;border:1px solid}
+  .s-DISCOVERED,.s-IMPORTED{color:var(--dim);border-color:#33465a}
+  .s-UNDER_REVIEW,.s-PENDING{color:var(--warn);border-color:#6b5520}
+  .s-VERIFIED,.s-PUBLISHED,.s-APPROVED{color:var(--ok);border-color:#1f6b4c}
+  .s-REJECTED,.s-OUTDATED{color:var(--bad);border-color:#6b2323}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+  .row>div{flex:1;min-width:150px}
+  .note{border-left:3px solid var(--acc);padding:8px 12px;background:#151d27;border-radius:0 8px 8px 0;font-size:12.5px;color:#c3d2e0}
+  .msg{font-size:13px;padding:10px 12px;border-radius:9px;margin-top:12px;display:none}
+  .msg.show{display:block}
+  .msg.ok{background:#10261d;border:1px solid #1f6b4c;color:#b7f5d8}
+  .msg.err{background:#2a1414;border:1px solid #6b2323;color:#ffc4c4}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#9fb3c8;word-break:break-all}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Auto<span>Spy</span> · Admin</div>
+  <nav id="nav">
+    <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="queue">Review queue</button>
+    <button data-tab="timing">Timing entry</button>
+    <button data-tab="sources">Sources</button>
+    <button data-tab="audit">Audit log</button>
+    <button id="logout" class="ghost">Sign out</button>
+  </nav>
+</header>
+<main>
+
+<section id="loginView" class="card" style="max-width:430px;margin:60px auto">
+  <h1>Admin sign-in</h1>
+  <p class="sub">Verification-gated control center. Nothing becomes a published specification here without a source URL and evidence text.</p>
+  <label>Email</label><input id="email" type="email" autocomplete="username" placeholder="admin@yourdomain.com">
+  <label>Password</label><input id="password" type="password" autocomplete="current-password">
+  <div style="margin-top:16px"><button class="btn" id="doLogin">Sign in</button></div>
+  <div class="msg" id="loginMsg"></div>
+  <div class="note" style="margin-top:16px">First run only: the ADMIN_BOOTSTRAP_TOKEN worker secret creates the first administrator via <span class="mono">POST /api/admin/bootstrap</span>. There is no default password.</div>
+</section>
+
+<div id="appView" class="hide">
+  <section id="tab-overview">
+    <div class="card">
+      <h1>Knowledge base state</h1>
+      <p class="sub">Live counts straight from D1. “Verified” counts are the only numbers the public app may present as fact.</p>
+      <div class="grid" id="stats"></div>
+    </div>
+    <div class="card">
+      <h2>Publication policy</h2>
+      <p class="sub">Enforced server-side and in the schema, not just in this UI.</p>
+      <ul style="margin:0;padding-left:18px;color:#c3d2e0;font-size:13px">
+        <li>A timing row cannot be set to VERIFIED without a numeric value, an allowlisted unit, a reference point and a source URL (DB CHECK + API guard).</li>
+        <li>Illegal status jumps are refused (DISCOVERED → PUBLISHED is rejected).</li>
+        <li>Every review decision requires evidence text and is written to <span class="mono">verification_records</span> + <span class="mono">audit_logs</span>.</li>
+        <li>Discovered pages enter the queue as DISCOVERED — automated discovery never auto-verifies.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="tab-queue" class="hide">
+    <div class="card">
+      <h1>Review queue</h1>
+      <p class="sub">Discovered records and technician submissions. Approving requires documented evidence.</p>
+      <div class="row" style="margin-bottom:12px">
+        <div><button class="btn sm ghost" id="loadQueue">Refresh queue</button></div>
+        <div><button class="btn sm" id="runDiscovery">Run discovery now</button></div>
+      </div>
+      <h2>Discovered</h2>
+      <table><thead><tr><th>Detected</th><th>Source</th><th>Title</th><th>Status</th><th>Action</th></tr></thead><tbody id="discRows"><tr><td colspan="5" class="sub">Load the queue to see records.</td></tr></tbody></table>
+      <h2 style="margin-top:22px">Submissions</h2>
+      <table><thead><tr><th>Kind</th><th>Contributor</th><th>Evidence</th><th>Status</th></tr></thead><tbody id="subRows"><tr><td colspan="4" class="sub">No submissions loaded.</td></tr></tbody></table>
+    </div>
+  </section>
+
+  <section id="tab-timing" class="hide">
+    <div class="card">
+      <h1>Timing measurement entry</h1>
+      <p class="sub">Rows created here land as IMPORTED and stay invisible as specifications until verified. Units are restricted to the allowlist.</p>
+      <div class="row">
+        <div><label>Model ID</label><input id="t_model" placeholder="mdl-juki-dx01"></div>
+        <div><label>System</label><input id="t_system" placeholder="needle / hook / feed / looper"></div>
+        <div><label>Operation</label><input id="t_operation" placeholder="needle_to_hook_timing"></div>
+      </div>
+      <div class="row">
+        <div><label>Value</label><input id="t_value" placeholder="leave blank if unknown"></div>
+        <div><label>Unit</label>
+          <select id="t_unit"><option value="">—</option><option>mm</option><option>deg</option><option>rpm</option><option>N</option><option>bar</option><option>mm/stitch</option><option>count</option><option>g</option><option>N.m</option></select>
+        </div>
+        <div><label>Page ref</label><input id="t_page" placeholder="p. 42"></div>
+      </div>
+      <label>Reference point</label><input id="t_ref" placeholder="e.g. needle bar upper bushing face">
+      <label>Operating position</label><input id="t_pos" placeholder="e.g. needle at lowest dead point">
+      <label>Measurement procedure</label><textarea id="t_meas" rows="2"></textarea>
+      <label>Adjustment procedure</label><textarea id="t_adj" rows="2"></textarea>
+      <label>Source URL (manufacturer manual page or PDF)</label><input id="t_src" placeholder="https://...">
+      <div style="margin-top:14px"><button class="btn" id="saveTiming">Create as IMPORTED</button></div>
+      <div class="msg" id="timingMsg"></div>
+    </div>
+    <div class="card">
+      <h2>Verify an existing timing row</h2>
+      <p class="sub">Requires the row to already have value + unit + reference point + source URL.</p>
+      <div class="row">
+        <div><label>Timing row ID</label><input id="v_id" placeholder="tim_..."></div>
+        <div><label>Evidence (what you checked)</label><input id="v_evidence" placeholder="Manual rev 2024-03, p.42, figure 12"></div>
+        <div><button class="btn" id="doVerify">Verify</button></div>
+      </div>
+      <div class="msg" id="verifyMsg"></div>
+    </div>
+  </section>
+
+  <section id="tab-sources" class="hide">
+    <div class="card">
+      <h1>Monitoring sources</h1>
+      <p class="sub">Official manufacturer pages and document portals. Cron cadence is configured per source; the daily trigger runs the enabled set.</p>
+      <table><thead><tr><th>Name</th><th>URL</th><th>Cadence</th><th>Last checked</th><th>Last result</th></tr></thead><tbody id="srcRows"><tr><td colspan="5" class="sub">Load sources.</td></tr></tbody></table>
+      <div style="margin-top:12px"><button class="btn sm ghost" id="loadSources">Load sources</button></div>
+    </div>
+  </section>
+
+  <section id="tab-audit" class="hide">
+    <div class="card">
+      <h1>Audit log</h1>
+      <p class="sub">Append-only record of every technical data change.</p>
+      <table><thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Before → After</th></tr></thead><tbody id="auditRows"><tr><td colspan="5" class="sub">Load the log.</td></tr></tbody></table>
+      <div style="margin-top:12px"><button class="btn sm ghost" id="loadAudit">Load audit log</button></div>
+    </div>
+  </section>
+</div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+let TOKEN = localStorage.getItem('smas_token') || '';
+const API = (p, o = {}) => fetch(p, {
+  ...o,
+  headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}), ...(o.headers || {}) },
+});
+const pill = (s) => `<span class="pill s-${s}">${s}</span>`;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function toast(el, text, ok = true) { const n = $(el); n.textContent = text; n.className = 'msg show ' + (ok ? 'ok' : 'err'); }
+
+function showTabs() {
+  $('#loginView').classList.add('hide');
+  $('#appView').classList.remove('hide');
+  loadStats();
+}
+function showLogin() {
+  $('#appView').classList.add('hide');
+  $('#loginView').classList.remove('hide');
+}
+
+$('#doLogin').onclick = async () => {
+  const r = await API('/api/admin/login', { method: 'POST', body: JSON.stringify({ email: $('#email').value.trim(), password: $('#password').value }) });
+  const d = await r.json();
+  if (!r.ok) return toast('#loginMsg', d.message || 'Sign-in failed', false);
+  TOKEN = d.token; localStorage.setItem('smas_token', TOKEN);
+  toast('#loginMsg', 'Signed in as ' + d.role, true); showTabs();
+};
+$('#logout').onclick = () => { TOKEN = ''; localStorage.removeItem('smas_token'); showLogin(); };
+
+document.querySelectorAll('#nav button[data-tab]').forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll('#nav button[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+    ['overview', 'queue', 'timing', 'sources', 'audit'].forEach((t) => $('#tab-' + t).classList.toggle('hide', t !== b.dataset.tab));
+    if (b.dataset.tab === 'queue') loadQueue();
+    if (b.dataset.tab === 'sources') loadSources();
+    if (b.dataset.tab === 'audit') loadAudit();
+  };
+});
+
+async function loadStats() {
+  const r = await API('/api/admin/stats');
+  if (r.status === 401) return showLogin();
+  const d = await r.json();
+  const c = d.counts || {};
+  const order = ['manufacturers', 'machine_models', 'timing_specifications', 'verified_timing', 'error_codes', 'verified_errors', 'technical_documents', 'repair_videos', 'discovered_records', 'user_submissions'];
+  $('#stats').innerHTML = order.map((k) => `<div class="stat"><b>${c[k] ?? 0}</b><small>${k.replace(/_/g, ' ')}</small></div>`).join('');
+}
+
+async function loadQueue() {
+  const [disc, subs] = await Promise.all([API('/api/admin/discovered'), API('/api/updates')]);
+  const dd = await disc.json();
+  $('#discRows').innerHTML = (dd.data || []).length
+    ? dd.data.map((x) => `<tr><td class="mono">${esc(x.detected_at)}</td><td>${esc(x.source_name)}<div class="mono">${esc(x.url)}</div></td><td>${esc(x.title)}</td><td>${pill(x.status)}</td>
+        <td><button class="btn sm" onclick="review('discovered_records','${x.id}','VERIFIED')">Verify</button>
+        <button class="btn sm ghost" onclick="review('discovered_records','${x.id}','REJECTED')">Reject</button></td></tr>`).join('')
+    : '<tr><td colspan="5" class="sub">Queue is empty. Run discovery.</td></tr>';
+  const sd = await subs.json();
+  $('#subRows').innerHTML = (sd.data || []).length
+    ? sd.data.map((x) => `<tr><td>${esc(x.title)}</td><td class="mono">${esc(x.status)}</td><td class="mono">${esc(x.url)}</td><td>${pill(x.status)}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="sub">No technician submissions yet.</td></tr>';
+}
+
+window.review = async (table, id, decision) => {
+  const evidence = prompt('Evidence for this decision (required, e.g. "Official manual rev 2024-03 p.42"):');
+  if (!evidence) return;
+  const r = await API('/api/admin/review', { method: 'POST', body: JSON.stringify({ entity_table: table, entity_id: id, decision, evidence }) });
+  const d = await r.json();
+  alert(r.ok ? `Moved ${d.from} → ${d.to}` : (d.message || d.error) + (d.reasons ? '\n' + d.reasons.join('\n') : ''));
+  loadQueue();
+};
+
+$('#loadQueue').onclick = loadQueue;
+$('#runDiscovery').onclick = async () => {
+  const r = await API('/api/admin/run-discovery', { method: 'POST' });
+  const d = await r.json();
+  alert(`Discovery: ${d.new_records ?? 0} new, ${d.failed ?? 0} failed, sources ${d.sources ?? 0}`);
+  loadQueue();
+};
+
+$('#saveTiming').onclick = async () => {
+  const body = {
+    model_id: $('#t_model').value.trim(), system: $('#t_system').value.trim(), operation: $('#t_operation').value.trim(),
+    spec_value: $('#t_value').value.trim() || null, unit: $('#t_unit').value || null,
+    reference_point: $('#t_ref').value.trim() || null, operating_position: $('#t_pos').value.trim() || null,
+    measurement_procedure: $('#t_meas').value.trim() || null, adjustment_procedure: $('#t_adj').value.trim() || null,
+    source_url: $('#t_src').value.trim() || null, page_ref: $('#t_page').value.trim() || null,
+  };
+  const r = await API('/api/admin/timing', { method: 'POST', body: JSON.stringify(body) });
+  const d = await r.json();
+  toast('#timingMsg', r.ok ? `Created ${d.id} as IMPORTED — not visible as a spec until verified.` : (d.message || d.error) + ' ' + (d.reasons || []).join(', '), r.ok);
+};
+
+$('#doVerify').onclick = () => review('timing_specifications', $('#v_id').value.trim(), 'VERIFIED');
+
+$('#loadSources').onclick = loadSources;
+async function loadSources() {
+  const r = await API('/api/updates');
+  const d = await r.json();
+  const srcs = {};
+  (d.data || []).forEach((x) => { srcs[x.source_name] = x; });
+  const names = Object.keys(srcs);
+  $('#srcRows').innerHTML = names.length ? names.map((n) => `<tr><td>${esc(n)}</td><td class="mono">${esc(srcs[n].url)}</td><td>${esc(srcs[n].kind)}</td><td class="mono">${esc(srcs[n].detected_at)}</td><td>${pill(srcs[n].status)}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="sub">No monitoring history yet — run discovery.</td></tr>';
+}
+
+$('#loadAudit').onclick = loadAudit;
+async function loadAudit() {
+  const r = await API('/api/admin/audit');
+  if (r.status === 403 || r.status === 401) return ($('#auditRows').innerHTML = '<tr><td colspan="5" class="sub">Audit log requires the ADMIN role.</td></tr>');
+  const d = await r.json();
+  $('#auditRows').innerHTML = (d.data || []).length
+    ? d.data.map((x) => `<tr><td class="mono">${esc(x.created_at)}</td><td>${esc(x.actor)}</td><td>${esc(x.action)}</td><td class="mono">${esc(x.entity_table)} ${esc(x.entity_id || '')}</td><td class="mono">${esc((x.before_json || '') + ' → ' + (x.after_json || ''))}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="sub">No changes recorded.</td></tr>';
+}
+
+if (TOKEN) { API('/api/admin/stats').then((r) => (r.ok ? showTabs() : showLogin())); } else showLogin();
+</script>
+</body>
+</html>
